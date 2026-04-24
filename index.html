@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Interviewer Pro</title>
+
+<!-- Tailwind CDN -->
+<script src="https://cdn.tailwindcss.com"></script>
+
+</head>
+
+<body class="bg-gradient-to-br from-slate-900 to-slate-800 text-white flex justify-center items-center h-screen">
+
+<div class="w-full max-w-md bg-slate-900 rounded-2xl shadow-2xl p-4">
+
+    <h2 class="text-2xl font-bold text-center mb-4">🎤 AI Interviewer</h2>
+
+    <input id="role" placeholder="Enter role (e.g. Data Scientist)"
+        class="w-full p-2 rounded-lg bg-slate-800 border border-slate-700 mb-3 focus:outline-none focus:ring-2 focus:ring-blue-500">
+
+    <!-- Chat Box -->
+    <div id="chat" class="h-80 overflow-y-auto space-y-2 p-2 bg-slate-800 rounded-lg mb-3"></div>
+
+    <!-- Buttons -->
+    <div class="flex gap-2">
+        <button onclick="startInterview()"
+            class="flex-1 bg-blue-600 hover:bg-blue-700 p-2 rounded-lg transition">
+            Start
+        </button>
+
+        <button onclick="startVoice()"
+            class="flex-1 bg-green-600 hover:bg-green-700 p-2 rounded-lg transition">
+            🎤 Speak
+        </button>
+    </div>
+
+</div>
+
+<script>
+
+const chat = document.getElementById("chat");
+
+// Add message UI
+function addMessage(text, sender) {
+    const div = document.createElement("div");
+
+    if (sender === "user") {
+        div.className = "text-right";
+        div.innerHTML = `<span class="bg-green-600 px-3 py-2 rounded-lg inline-block">${text}</span>`;
+    } else {
+        div.className = "text-left";
+        div.innerHTML = `<span class="bg-blue-600 px-3 py-2 rounded-lg inline-block">${text}</span>`;
+    }
+
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
+}
+
+// Text to speech
+function speak(text) {
+    const speech = new SpeechSynthesisUtterance(text);
+    speech.lang = "en-US";
+    speechSynthesis.speak(speech);
+}
+
+// Start interview
+async function startInterview() {
+    const role = document.getElementById("role").value;
+
+    const res = await fetch("http://127.0.0.1:8000/interview", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({role})
+    });
+
+    const data = await res.json();
+
+    addMessage(data.result, "ai");
+    speak(data.result);
+}
+
+// Voice input
+function startVoice() {
+    const recognition = new webkitSpeechRecognition();
+    recognition.lang = "en-US";
+
+    recognition.onresult = async function(event) {
+        const text = event.results[0][0].transcript;
+
+        addMessage(text, "user");
+
+        const role = document.getElementById("role").value;
+
+        const res = await fetch("http://127.0.0.1:8000/interview", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({role, answer: text})
+        });
+
+        const data = await res.json();
+
+        addMessage(data.result, "ai");
+        speak(data.result);
+    };
+
+    recognition.start();
+}
+
+</script>
+
+</body>
+</html>
